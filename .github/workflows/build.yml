@@ -1,0 +1,83 @@
+name: Build TDLib for Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      tdlib_version:
+        description: 'TDLib version'
+        required: true
+        default: 'v1.8.0'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git cmake build-essential \
+            libssl-dev zlib1g-dev \
+            openjdk-17-jdk \
+            wget unzip gperf php-cli \
+            ninja-build
+
+      - name: Setup Android NDK
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r25c-linux.zip
+          unzip -q android-ndk-r25c-linux.zip
+          echo "ANDROID_NDK_ROOT=$PWD/android-ndk-r25c" >> $GITHUB_ENV
+          echo "NDK installed successfully"
+
+      - name: Clone TDLib
+        run: |
+          git clone https://github.com/tdlib/td.git tdlib
+          cd tdlib
+          git checkout ${{ github.event.inputs.tdlib_version }}
+          echo "TDLib cloned: $(git log --oneline -1)"
+
+      - name: Build TDLib for Android ARM64
+        run: |
+          cd tdlib/example/android
+          chmod +x fetch.sh build.sh
+          ./fetch.sh
+          ANDROID_NDK_ROOT=${{ env.ANDROID_NDK_ROOT }} \
+          ./build.sh arm64-v8a
+
+      - name: Package AAR
+        run: |
+          mkdir -p output
+          find tdlib -name "*.so" -exec cp {} output/ \;
+          find tdlib -name "*.jar" -exec cp {} output/ \;
+          find tdlib -name "libtdjni.so" | head -5
+          ls -la output/
+
+      - name: Create AAR file
+        run: |
+          mkdir -p aar_structure/jni/arm64-v8a
+          cp output/libtdjni.so aar_structure/jni/arm64-v8a/ 2>/dev/null || true
+          cp output/*.jar aar_structure/ 2>/dev/null || true
+          cd aar_structure
+          zip -r ../output/tdlib.aar .
+          echo "AAR created!"
+          ls -lh ../output/
+
+      - name: Upload AAR artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: tdlib-android-aar
+          path: output/tdlib.aar
+          retention-days: 7
+
+      - name: Upload SO files
+        uses: actions/upload-artifact@v3
+        with:
+          name: tdlib-so-files
+          path: output/*.so
+          retention-days: 7
+          
