@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TDLib Builder for Android</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #0a0a1a;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.card {
+  background: #12122a;
+  border: 1px solid #667eea40;
+  border-radius: 20px;
+  padding: 36px 32px;
+  max-width: 640px;
+  width: 100%;
+  box-shadow: 0 0 60px #667eea15;
+}
+h1 {
+  color: #667eea;
+  font-size: 26px;
+  text-align: center;
+  margin-bottom: 4px;
+  letter-spacing: 1px;
+}
+.subtitle {
+  color: #555;
+  font-size: 12px;
+  text-align: center;
+  margin-bottom: 28px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.version-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+.version-label {
+  color: #667eea;
+  font-size: 12px;
+  white-space: nowrap;
+}
+select {
+  flex: 1;
+  background: #1a1a3e;
+  border: 1px solid #667eea50;
+  border-radius: 8px;
+  color: #fff;
+  padding: 8px 12px;
+  font-family: monospace;
+  font-size: 13px;
+  outline: none;
+}
+.token-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+input[type=text], input[type=password] {
+  flex: 1;
+  background: #1a1a3e;
+  border: 1px solid #667eea50;
+  border-radius: 8px;
+  color: #fff;
+  padding: 8px 12px;
+  font-family: monospace;
+  font-size: 12px;
+  outline: none;
+}
+input::placeholder { color: #444; }
+.info-box {
+  background: #0f0f2a;
+  border-left: 3px solid #667eea;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-size: 12px;
+  color: #888;
+  line-height: 1.7;
+}
+.info-box a { color: #667eea; }
+.steps-box {
+  margin-bottom: 20px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ffffff08;
+  font-size: 13px;
+  color: #555;
+  transition: color 0.3s;
+}
+.step.active { color: #667eea; }
+.step.done { color: #4CAF50; }
+.step.error { color: #ff4444; }
+.dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #333;
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.dot.active { background: #667eea; animation: pulse 1s infinite; }
+.dot.done { background: #4CAF50; }
+.dot.error { background: #ff4444; }
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50% { opacity:0.4; transform:scale(0.8); }
+}
+.log-box {
+  background: #050510;
+  border: 1px solid #667eea20;
+  border-radius: 10px;
+  padding: 14px;
+  height: 180px;
+  overflow-y: auto;
+  font-size: 11px;
+  color: #4CAF50;
+  margin-bottom: 20px;
+  display: none;
+  line-height: 1.6;
+}
+.log-box::-webkit-scrollbar { width: 4px; }
+.log-box::-webkit-scrollbar-thumb { background: #667eea; border-radius: 2px; }
+.btn-build {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 16px;
+  font-family: monospace;
+  cursor: pointer;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+  transition: opacity 0.2s, transform 0.1s;
+}
+.btn-build:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-build:active { transform: translateY(0); }
+.btn-build:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  border: 1px solid #667eea40;
+  border-radius: 10px;
+  color: #667eea;
+  font-size: 13px;
+  font-family: monospace;
+  cursor: pointer;
+  margin-bottom: 8px;
+  transition: background 0.2s;
+}
+.btn-secondary:hover { background: #667eea15; }
+.download-box {
+  background: #0a2a0a;
+  border: 1px solid #4CAF5050;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  display: none;
+  margin-bottom: 16px;
+}
+.btn-download {
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 28px;
+  font-size: 14px;
+  font-family: monospace;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: opacity 0.2s;
+}
+.btn-download:hover { opacity: 0.85; }
+.status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  margin-bottom: 20px;
+  background: #1a1a3e;
+  color: #667eea;
+  border: 1px solid #667eea30;
+  text-align: center;
+  width: 100%;
+}
+.status-badge.building { color: #FF9800; border-color: #FF980030; background: #1a120a; }
+.status-badge.done { color: #4CAF50; border-color: #4CAF5030; background: #0a1a0a; }
+.status-badge.error { color: #ff4444; border-color: #ff444430; background: #1a0a0a; }
+.github-link {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 11px;
+  color: #444;
+}
+.github-link a { color: #667eea; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>⚡ TDLib Builder</h1>
+  <p class="subtitle">Android ARM64 · GitHub Actions</p>
+
+  <div id="statusBadge" class="status-badge">Готов к сборке</div>
+
+  <div class="version-row">
+    <span class="version-label">Версия TDLib:</span>
+    <select id="version">
+      <option value="v1.8.0">v1.8.0 (рекомендуется)</option>
+      <option value="v1.8.19">v1.8.19</option>
+      <option value="master">master (последняя)</option>
+    </select>
+  </div>
+
+  <div class="token-row">
+    <input type="password" id="token"
+      placeholder="GitHub Personal Access Token (ghp_...)"
+      autocomplete="off"/>
+  </div>
+
+  <div class="info-box">
+    Нужен GitHub токен с правом <b>Actions: write</b>.<br>
+    Получи на: <a href="https://github.com/settings/tokens" target="_blank">github.com/settings/tokens</a><br>
+    → Generate new token → выбери <b>repo</b> и <b>workflow</b>
+  </div>
+
+  <div class="steps-box" id="stepsBox">
+    <div class="step" id="s1"><div class="dot" id="d1"></div>Запуск GitHub Actions</div>
+    <div class="step" id="s2"><div class="dot" id="d2"></div>Установка зависимостей и NDK</div>
+    <div class="step" id="s3"><div class="dot" id="d3"></div>Клонирование TDLib репозитория</div>
+    <div class="step" id="s4"><div class="dot" id="d4"></div>Компиляция для ARM64</div>
+    <div class="step" id="s5"><div class="dot" id="d5"></div>Создание .aar файла</div>
+    <div class="step" id="s6"><div class="dot" id="d6"></div>Загрузка артефакта</div>
+  </div>
+
+  <div class="log-box" id="logBox"></div>
+
+  <div class="download-box" id="downloadBox">
+    <div style="color:#4CAF50; font-size:15px; margin-bottom:6px;">✅ TDLib успешно собран!</div>
+    <div style="color:#888; font-size:12px;">Скачай .aar и положи в AutoBot/app/libs/</div>
+    <button class="btn-download" id="downloadBtn" onclick="downloadAar()">
+      ⬇️ Скачать tdlib.aar
+    </button>
+  </div>
+
+  <button class="btn-build" id="buildBtn" onclick="startBuild()">
+    🚀 Скомпилировать TDLib
+  </button>
+  <button class="btn-secondary" onclick="toggleLog()">📋 Показать / скрыть лог</button>
+  <button class="btn-secondary" onclick="checkStatus()">🔄 Проверить статус</button>
+
+  <div class="github-link">
+    Репозиторий: <a href="https://github.com/DxrkMonteva/tdlib-android-build" target="_blank">DxrkMonteva/tdlib-android-build</a>
+  </div>
+</div>
+
+<script>
+const REPO = 'DxrkMonteva/tdlib-android-build';
+const WORKFLOW = 'build.yml';
+let runId = null;
+let pollInterval = null;
+let artifactUrl = null;
+
+function log(msg, color) {
+  const box = document.getElementById('logBox');
+  box.style.display = 'block';
+  const span = document.createElement('div');
+  span.style.color = color || '#4CAF50';
+  span.textContent = '> ' + msg;
+  box.appendChild(span);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setStep(n, state) {
+  document.getElementById('s' + n).className = 'step ' + state;
+  document.getElementById('d' + n).className = 'dot ' + state;
+}
+
+function setBadge(text, state) {
+  const b = document.getElementById('statusBadge');
+  b.textContent = text;
+  b.className = 'status-badge ' + (state || '');
+}
+
+function toggleLog() {
+  const box = document.getElementById('logBox');
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+
+async function startBuild() {
+  const token = document.getElementById('token').value.trim();
+  const version = document.getElementById('version').value;
+
+  if (!token) {
+    alert('Введи GitHub токен!');
+    return;
+  }
+
+  document.getElementById('buildBtn').disabled = true;
+  document.getElementById('buildBtn').textContent = '⏳ Запускаем...';
+  document.getElementById('downloadBox').style.display = 'none';
+  setBadge('Запуск сборки...', 'building');
+  setStep(1, 'active');
+  log('Отправляем запрос на GitHub Actions...');
+
+  try {
+    const resp = await fetch(
+      `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ref: 'main',
+          inputs: { tdlib_version: version }
+        })
+      }
+    );
+
+    if (resp.status === 204) {
+      log('✅ GitHub Actions запущен!');
+      setStep(1, 'done');
+      setStep(2, 'active');
+      setBadge('Сборка началась... (~40 мин)', 'building');
+      document.getElementById('buildBtn').textContent = '⏳ Идёт сборка...';
+      setTimeout(() => pollStatus(token), 5000);
+    } else {
+      const err = await resp.json();
+      log('❌ Ошибка: ' + (err.message || resp.status), '#ff4444');
+      setBadge('Ошибка запуска', 'error');
+      resetBtn();
+    }
+  } catch(e) {
+    log('❌ Ошибка сети: ' + e.message, '#ff4444');
+    setBadge('Ошибка сети', 'error');
+    resetBtn();
+  }
+}
+
+async function pollStatus(token) {
+  try {
+    const resp = await fetch(
+      `https://api.github.com/repos/${REPO}/actions/runs?per_page=1`,
+      { headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' } }
+    );
+    const data = await resp.json();
+    const run = data.workflow_runs?.[0];
+    if (!run) { setTimeout(() => pollStatus(token), 10000); return; }
+
+    runId = run.id;
+    const status = run.status;
+    const conclusion = run.conclusion;
+
+    log(`Статус: ${status} | ${conclusion || 'в процессе'}`);
+
+    if (status === 'queued') {
+      setBadge('В очереди...', 'building');
+      setStep(2, 'active');
+    } else if (status === 'in_progress') {
+      setBadge('Компиляция... (~40 мин)', 'building');
+      setStep(2, 'done');
+      setStep(3, 'done');
+      setStep(4, 'active');
+    } else if (status === 'completed') {
+      if (conclusion === 'success') {
+        setStep(4, 'done');
+        setStep(5, 'done');
+        setStep(6, 'done');
+        setBadge('✅ Сборка завершена!', 'done');
+        log('✅ Сборка успешна! Получаем ссылку на скачивание...');
+        await getArtifact(token);
+        return;
+      } else {
+        setBadge('❌ Ошибка сборки', 'error');
+        setStep(4, 'error');
+        log('❌ Сборка провалилась. Проверь Actions на GitHub.', '#ff4444');
+        resetBtn();
+        return;
+      }
+    }
+
+    setTimeout(() => pollStatus(token), 15000);
+  } catch(e) {
+    log('Ошибка проверки: ' + e.message, '#FF9800');
+    setTimeout(() => pollStatus(token), 15000);
+  }
+}
+
+async function getArtifact(token) {
+  try {
+    const resp = await fetch(
+      `https://api.github.com/repos/${REPO}/actions/runs/${runId}/artifacts`,
+      { headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' } }
+    );
+    const data = await resp.json();
+    const artifact = data.artifacts?.find(a => a.name === 'tdlib-android-aar');
+    if (artifact) {
+      artifactUrl = `https://github.com/${REPO}/actions/runs/${runId}/artifacts/${artifact.id}`;
+      document.getElementById('downloadBox').style.display = 'block';
+      document.getElementById('buildBtn').textContent = '✅ Готово!';
+      setStep(6, 'done');
+      log('⬇️ Файл готов к скачиванию!', '#4CAF50');
+    }
+  } catch(e) {
+    log('Артефакт: зайди на GitHub вручную', '#FF9800');
+    document.getElementById('downloadBox').style.display = 'block';
+  }
+}
+
+async function checkStatus() {
+  const token = document.getElementById('token').value.trim();
+  if (!token) { alert('Введи GitHub токен!'); return; }
+  log('Проверяем статус...', '#FF9800');
+  await pollStatus(token);
+}
+
+function downloadAar() {
+  if (artifactUrl) {
+    window.open(artifactUrl, '_blank');
+  } else {
+    window.open(`https://github.com/${REPO}/actions`, '_blank');
+  }
+}
+
+function resetBtn() {
+  document.getElementById('buildBtn').disabled = false;
+  document.getElementById('buildBtn').textContent = '🚀 Скомпилировать TDLib';
+}
+</script>
+</body>
+  </html>
+  
