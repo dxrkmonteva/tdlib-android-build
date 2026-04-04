@@ -41,30 +41,55 @@ jobs:
           git checkout ${{ github.event.inputs.tdlib_version }}
           echo "TDLib cloned: $(git log --oneline -1)"
 
-      - name: Build TDLib for Android ARM64
+      - name: Build TDLib host tools
         run: |
-          cd tdlib/example/android
-          chmod +x fetch.sh build.sh
-          ./fetch.sh
-          ANDROID_NDK_ROOT=${{ env.ANDROID_NDK_ROOT }} \
-          ./build.sh arm64-v8a
+          cd tdlib
+          mkdir -p build_host && cd build_host
+          cmake -DCMAKE_BUILD_TYPE=Release \
+            -DTD_ENABLE_JNI=ON \
+            -GNinja \
+            ..
+          ninja -j2 tl_writer generate_common td_generate_java_api
+
+      - name: Build TDLib JNI for Android ARM64
+        run: |
+          cd tdlib
+          mkdir -p build_android && cd build_android
+          cmake -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE=${{ env.ANDROID_NDK_ROOT }}/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DANDROID_NDK=${{ env.ANDROID_NDK_ROOT }} \
+            -DTD_ENABLE_JNI=ON \
+            -DJAVA_AWT_LIBRARY=NotNeeded \
+            -DJAVA_JVM_LIBRARY=$JAVA_HOME/lib/server/libjvm.so \
+            -GNinja \
+            ..
+          ninja -j2
 
       - name: Package AAR
         run: |
           mkdir -p output
-          find tdlib -name "*.so" -exec cp {} output/ \;
-          find tdlib -name "*.jar" -exec cp {} output/ \;
-          find tdlib -name "libtdjni.so" | head -5
-          ls -la output/
+          find tdlib -name "libtdjni.so" -exec cp {} output/ \; 2>/dev/null || true
+          find tdlib -name "libtd.so" -exec cp {} output/ \; 2>/dev/null || true
+          find tdlib -name "*.jar" -exec cp {} output/ \; 2>/dev/null || true
+          echo "=== Files in output ==="
+          ls -lah output/
 
       - name: Create AAR file
         run: |
           mkdir -p aar_structure/jni/arm64-v8a
-          cp output/libtdjni.so aar_structure/jni/arm64-v8a/ 2>/dev/null || true
-          cp output/*.jar aar_structure/ 2>/dev/null || true
+          find output -name "*.so" -exec cp {} aar_structure/jni/arm64-v8a/ \; 2>/dev/null || true
+          find output -name "*.jar" -exec cp {} aar_structure/ \; 2>/dev/null || true
+          cat > aar_structure/AndroidManifest.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="org.drinkless.td">
+          </manifest>
+          EOF
           cd aar_structure
           zip -r ../output/tdlib.aar .
-          echo "AAR created!"
+          echo "=== AAR created ==="
           ls -lh ../output/
 
       - name: Upload AAR artifact
@@ -80,4 +105,10 @@ jobs:
           name: tdlib-so-files
           path: output/*.so
           retention-days: 7
-          
+
+      - name: Upload all files
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdlib-all-files
+          path: output/
+          retention-days: 7
