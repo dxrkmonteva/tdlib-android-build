@@ -67,12 +67,27 @@ jobs:
             ..
           ninja -j2
 
-      - name: Package AAR
+      - name: Find all built files
+        run: |
+          echo "=== Все .so файлы ==="
+          find /home/runner/work -name "*.so" 2>/dev/null
+          echo ""
+          echo "=== Все .jar файлы ==="
+          find /home/runner/work -name "*.jar" 2>/dev/null
+          echo ""
+          echo "=== build_android содержимое ==="
+          find tdlib/build_android -type f | sort
+          echo ""
+          echo "=== build_host содержимое ==="
+          find tdlib/build_host -type f -name "*.jar" | sort
+
+      - name: Package output
         run: |
           mkdir -p output
-          find tdlib -name "libtdjni.so" -exec cp {} output/ \; 2>/dev/null || true
-          find tdlib -name "libtd.so" -exec cp {} output/ \; 2>/dev/null || true
-          find tdlib -name "*.jar" -exec cp {} output/ \; 2>/dev/null || true
+          find /home/runner/work -name "libtdjni.so" -exec cp {} output/ \; 2>/dev/null || true
+          find /home/runner/work -name "libtd.so" -exec cp {} output/ \; 2>/dev/null || true
+          find tdlib/build_host -name "*.jar" -exec cp {} output/ \; 2>/dev/null || true
+          find tdlib/build_android -name "*.so" -exec cp {} output/ \; 2>/dev/null || true
           echo "=== Files in output ==="
           ls -lah output/
 
