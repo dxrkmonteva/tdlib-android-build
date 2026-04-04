@@ -15,7 +15,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Install dependencies
         run: |
@@ -68,14 +68,14 @@ jobs:
           ls -lh ../output/
 
       - name: Upload AAR artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: tdlib-android-aar
           path: output/tdlib.aar
           retention-days: 7
 
       - name: Upload SO files
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: tdlib-so-files
           path: output/*.so
