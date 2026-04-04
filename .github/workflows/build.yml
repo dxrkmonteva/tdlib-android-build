@@ -49,7 +49,9 @@ jobs:
             -DTD_ENABLE_JNI=ON \
             -GNinja \
             ..
-          ninja -j2
+          ninja -j2 prepare_cross_compiling
+          echo "=== Host tools built ==="
+          find . -name "*.jar" | head -10
 
       - name: Build TDLib JNI for Android ARM64
         run: |
@@ -65,29 +67,25 @@ jobs:
             -DJAVA_JVM_LIBRARY=$JAVA_HOME/lib/server/libjvm.so \
             -GNinja \
             ..
-          ninja -j2
+          ninja -j2 tdjni
+          echo "=== Ищем libtdjni.so ==="
+          find . -name "libtdjni.so" | head -5
+          find . -name "*.so" | head -10
 
-      - name: Find all built files
+      - name: Generate Java API jar
         run: |
-          echo "=== Все .so файлы ==="
-          find /home/runner/work -name "*.so" 2>/dev/null
-          echo ""
-          echo "=== Все .jar файлы ==="
-          find /home/runner/work -name "*.jar" 2>/dev/null
-          echo ""
-          echo "=== build_android содержимое ==="
-          find tdlib/build_android -type f | sort
-          echo ""
-          echo "=== build_host содержимое ==="
-          find tdlib/build_host -type f -name "*.jar" | sort
+          cd tdlib/build_host
+          ninja -j2 td_generate_java_api || true
+          find . -name "*.jar" | head -10
+          find ../.. -name "td_api.jar" | head -5 || true
 
       - name: Package output
         run: |
           mkdir -p output
           find /home/runner/work -name "libtdjni.so" -exec cp {} output/ \; 2>/dev/null || true
-          find /home/runner/work -name "libtd.so" -exec cp {} output/ \; 2>/dev/null || true
+          find /home/runner/work -name "*.so" -path "*/arm64*" -exec cp {} output/ \; 2>/dev/null || true
           find tdlib/build_host -name "*.jar" -exec cp {} output/ \; 2>/dev/null || true
-          find tdlib/build_android -name "*.so" -exec cp {} output/ \; 2>/dev/null || true
+          find tdlib -name "td_api.jar" -exec cp {} output/ \; 2>/dev/null || true
           echo "=== Files in output ==="
           ls -lah output/
 
