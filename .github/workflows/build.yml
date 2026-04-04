@@ -51,10 +51,11 @@ jobs:
             ..
           ninja -j2 prepare_cross_compiling
           echo "=== Host tools built ==="
-          find . -name "*.jar" | head -10
 
-      - name: Build TDLib JNI for Android ARM64
+      - name: Show available targets
         run: |
+          cd tdlib/build_android 2>/dev/null || true
+          echo "=== Доступные цели ==="
           cd tdlib
           mkdir -p build_android && cd build_android
           cmake -DCMAKE_BUILD_TYPE=Release \
@@ -67,23 +68,20 @@ jobs:
             -DJAVA_JVM_LIBRARY=$JAVA_HOME/lib/server/libjvm.so \
             -GNinja \
             ..
-          ninja -j2 tdjni
-          echo "=== Ищем libtdjni.so ==="
-          find . -name "libtdjni.so" | head -5
-          find . -name "*.so" | head -10
+          ninja -j2 -t targets all | grep -i "jni\|td\|shared\|so" | head -30
 
-      - name: Generate Java API jar
+      - name: Build TDLib JNI for Android ARM64
         run: |
-          cd tdlib/build_host
-          ninja -j2 td_generate_java_api || true
-          find . -name "*.jar" | head -10
-          find ../.. -name "td_api.jar" | head -5 || true
+          cd tdlib/build_android
+          ninja -j2
+          echo "=== Все .so файлы ==="
+          find . -name "*.so" | head -20
+          find . -name "*.a" | head -10
 
       - name: Package output
         run: |
           mkdir -p output
-          find /home/runner/work -name "libtdjni.so" -exec cp {} output/ \; 2>/dev/null || true
-          find /home/runner/work -name "*.so" -path "*/arm64*" -exec cp {} output/ \; 2>/dev/null || true
+          find /home/runner/work -name "*.so" -exec cp {} output/ \; 2>/dev/null || true
           find tdlib/build_host -name "*.jar" -exec cp {} output/ \; 2>/dev/null || true
           find tdlib -name "td_api.jar" -exec cp {} output/ \; 2>/dev/null || true
           echo "=== Files in output ==="
