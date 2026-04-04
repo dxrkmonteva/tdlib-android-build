@@ -49,7 +49,7 @@ jobs:
             -DTD_ENABLE_JNI=ON \
             -GNinja \
             ..
-          ninja -j2 tl_writer generate_common td_generate_java_api
+          ninja -j2
 
       - name: Build TDLib JNI for Android ARM64
         run: |
