@@ -30,34 +30,32 @@ jobs:
       - name: Setup Android NDK
         run: |
           wget -q https://dl.google.com/android/repository/android-ndk-r25c-linux.zip
-          unzip -q android-ndk-r25c-linux.zip
-          echo "ANDROID_NDK_ROOT=$PWD/android-ndk-r25c" >> $GITHUB_ENV
-          echo "NDK installed successfully"
+          unzip -q android-ndk-r25c-linux.zip -d $HOME
+          echo "ANDROID_NDK_ROOT=$HOME/android-ndk-r25c" >> $GITHUB_ENV
+          echo "NDK installed: $HOME/android-ndk-r25c"
 
       - name: Clone TDLib
         run: |
-          git clone https://github.com/tdlib/td.git tdlib
-          cd tdlib
-          git checkout ${{ github.event.inputs.tdlib_version }}
-          echo "TDLib cloned: $(git log --oneline -1)"
+          git clone --depth=1 --branch ${{ github.event.inputs.tdlib_version }} \
+            https://github.com/tdlib/td.git tdlib
+          echo "TDLib cloned: $(cd tdlib && git log --oneline -1)"
 
-      - name: Build TDLib host tools
+      - name: Build host tools
         run: |
-          cd tdlib
-          mkdir -p build_host && cd build_host
+          mkdir -p tdlib/build_host
+          cd tdlib/build_host
           cmake -DCMAKE_BUILD_TYPE=Release \
             -DTD_ENABLE_JNI=ON \
             -GNinja \
             ..
           ninja -j2 prepare_cross_compiling
-          echo "=== Host tools built ==="
+          echo "=== Host .jar files ==="
+          find . -name "*.jar" | head -10
 
-      - name: Show available targets
+      - name: Build TDLib JNI for Android ARM64
         run: |
-          cd tdlib/build_android 2>/dev/null || true
-          echo "=== Доступные цели ==="
-          cd tdlib
-          mkdir -p build_android && cd build_android
+          mkdir -p tdlib/build_android
+          cd tdlib/build_android
           cmake -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE=${{ env.ANDROID_NDK_ROOT }}/build/cmake/android.toolchain.cmake \
             -DANDROID_ABI=arm64-v8a \
@@ -68,58 +66,47 @@ jobs:
             -DJAVA_JVM_LIBRARY=$JAVA_HOME/lib/server/libjvm.so \
             -GNinja \
             ..
-          ninja -j2 -t targets all | grep -i "jni\|td\|shared\|so" | head -30
-
-      - name: Build TDLib JNI for Android ARM64
-        run: |
-          cd tdlib/build_android
           ninja -j2
-          echo "=== Все .so файлы ==="
+          echo "=== Built .so files in build_android ==="
           find . -name "*.so" | head -20
-          find . -name "*.a" | head -10
 
-      - name: Package output
+      - name: Package AAR
         run: |
           mkdir -p output
-          find /home/runner/work -name "*.so" -exec cp {} output/ \; 2>/dev/null || true
-          find tdlib/build_host -name "*.jar" -exec cp {} output/ \; 2>/dev/null || true
-          find tdlib -name "td_api.jar" -exec cp {} output/ \; 2>/dev/null || true
-          echo "=== Files in output ==="
-          ls -lah output/
-
-      - name: Create AAR file
-        run: |
           mkdir -p aar_structure/jni/arm64-v8a
-          find output -name "*.so" -exec cp {} aar_structure/jni/arm64-v8a/ \; 2>/dev/null || true
-          find output -name "*.jar" -exec cp {} aar_structure/ \; 2>/dev/null || true
+
+          # Копируем ТОЛЬКО из наших папок сборки
+          find tdlib/build_android -name "*.so" \
+            ! -path "*/CMakeFiles/*" \
+            -exec cp {} aar_structure/jni/arm64-v8a/ \;
+
+          find tdlib/build_host -name "*.jar" \
+            -exec cp {} aar_structure/ \;
+
+          echo "=== AAR jni contents ==="
+          ls -lah aar_structure/jni/arm64-v8a/
+          echo "=== AAR jar contents ==="
+          ls -lah aar_structure/*.jar 2>/dev/null || echo "No jars"
+
+          # AndroidManifest.xml
           cat > aar_structure/AndroidManifest.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="org.drinkless.td">
           </manifest>
           EOF
+
+          # Создаём AAR
           cd aar_structure
           zip -r ../output/tdlib.aar .
-          echo "=== AAR created ==="
-          ls -lh ../output/
+          cd ..
 
-      - name: Upload AAR artifact
+          echo "=== Final output ==="
+          ls -lah output/
+
+      - name: Upload AAR
         uses: actions/upload-artifact@v4
         with:
           name: tdlib-android-aar
           path: output/tdlib.aar
-          retention-days: 7
-
-      - name: Upload SO files
-        uses: actions/upload-artifact@v4
-        with:
-          name: tdlib-so-files
-          path: output/*.so
-          retention-days: 7
-
-      - name: Upload all files
-        uses: actions/upload-artifact@v4
-        with:
-          name: tdlib-all-files
-          path: output/
           retention-days: 7
